@@ -41,7 +41,7 @@ MPU6050: SDA=GPIO21, SCL=GPIO22
 ## Raspberry Pi setup
 
 1) Install deps (venv recommended):
-   - pip install protobuf pyserial
+   - pip install protobuf pyserial grpcio-tools
 
 2) Generate Python protobuf:
    - python -m grpc_tools.protoc -I. --python_out=. imu_button.proto
