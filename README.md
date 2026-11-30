@@ -19,25 +19,15 @@
 
 ## Demo
 
-### Product Walkthrough
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=ajElYdGzkZ0" target="_blank">
+    <img src="https://img.youtube.com/vi/ajElYdGzkZ0/maxresdefault.jpg" alt="Dementor Product Demo Walkthrough" width="850" />
+  </a>
+</p>
 
-`[PLACEHOLDER: add YouTube or Loom demo link here]`
-
-Example:
-
-```md
-[![Watch the demo](./docs/assets/readme/demo-cover.png)](https://your-demo-link)
-```
-
-### Screenshots
-
-Add these before sharing publicly:
-
-- `[PLACEHOLDER]` wearable / neckband prototype photo
-- `[PLACEHOLDER]` Raspberry Pi + ESP32 hardware setup
-- `[PLACEHOLDER]` caregiver app timeline screen
-- `[PLACEHOLDER]` caregiver memory assistant screen
-- `[PLACEHOLDER]` emergency acknowledgement flow
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=ajElYdGzkZ0" target="_blank">▶ <strong>Watch the Full Product Walkthrough on YouTube</strong></a>
+</p>
 
 ---
 
@@ -311,27 +301,6 @@ uv run pytest phone/tests -q
 cd sementia/caregiver-app
 .\gradlew.bat testDebugUnitTest
 ```
-
----
-
-## Visual Assets Checklist
-
-Before linking this repo publicly, add:
-
-- `docs/assets/readme/demo-cover.png`
-- `docs/assets/readme/hardware-overview.jpg`
-- `docs/assets/readme/wearable-closeup.jpg`
-- `docs/assets/readme/timeline-screen.png`
-- `docs/assets/readme/chat-screen.png`
-- `docs/assets/readme/architecture-diagram.png`
-
-Recommended order on the page:
-
-1. hero product image
-2. 30 to 60 second demo thumbnail
-3. hardware photo
-4. caregiver app screenshots
-5. architecture diagram
 
 ---
 

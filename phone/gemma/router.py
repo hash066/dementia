@@ -110,7 +110,7 @@ async def route_event(env: EventEnvelopeIn, client: GemmaClient) -> RouteResult:
         if mm.get("assistant_response"):
             res.commands.append(
                 ControlCommandOut(
-                    command_id=str(uuid.uuid4()),
+                    command_id=_new_cmd_id(),
                     ts=ts,
                     type="SPEAK",
                     text=str(mm["assistant_response"])[:500],
@@ -121,7 +121,7 @@ async def route_event(env: EventEnvelopeIn, client: GemmaClient) -> RouteResult:
             res.set_fsm_state = "EMERGENCY_REQUESTED"
             res.commands.append(
                 ControlCommandOut(
-                    command_id=str(uuid.uuid4()),
+                    command_id=_new_cmd_id(),
                     ts=ts,
                     type="ALERT_NOTIFY",
                     text=res.summary or "Gemma flagged a safety event.",
