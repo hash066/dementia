@@ -84,7 +84,6 @@ class SensorEventInterpreter:
                 location=self._location,
             )
             print("emitted EMERGENCY button event" if ok else "failed to emit EMERGENCY button event")
-            self._capture_snapshot("button")
 
         if self._is_possible_fall(accel_g, gyro_dps):
             payload = {
@@ -98,7 +97,7 @@ class SensorEventInterpreter:
                 print("emitted FALL event", payload)
             else:
                 print("failed to emit FALL event", payload)
-            self._capture_snapshot("fall")
+            self._capture_fall_photo()
 
     def _is_possible_fall(self, accel_g: float, gyro_dps: float) -> bool:
         if time.monotonic() - self._last_fall_emit_monotonic < self._fall_cooldown_seconds:
@@ -108,7 +107,8 @@ class SensorEventInterpreter:
     def _can_emit_button(self) -> bool:
         return time.monotonic() - self._last_button_emit_monotonic >= self._button_cooldown_seconds
 
-    def _capture_snapshot(self, trigger: str) -> None:
+    def _capture_fall_photo(self) -> None:
+        """One photo per detected fall. Nothing else in the system takes a photo."""
         if not self._capture_on_trigger or not self._emitter:
             return
         try:
@@ -119,11 +119,11 @@ class SensorEventInterpreter:
                 height=480,
                 quality=4,
                 location=self._location,
-                trigger=trigger,
+                trigger="fall",
             )
-            print(f"emitted IMAGE {trigger} snapshot" if ok else f"failed to emit IMAGE {trigger} snapshot")
+            print("emitted IMAGE fall photo" if ok else "failed to emit IMAGE fall photo")
         except Exception as exc:
-            print(f"camera snapshot after {trigger} failed: {exc}")
+            print(f"fall photo failed: {exc}")
 
 
 def vector_magnitude(x: float, y: float, z: float) -> float:
@@ -210,8 +210,8 @@ def main():
     parser.add_argument("--fall-cooldown-sec", type=float, default=DEFAULT_FALL_COOLDOWN_SECONDS)
     parser.add_argument("--button-cooldown-sec", type=float, default=DEFAULT_BUTTON_COOLDOWN_SECONDS)
     parser.add_argument("--location", default="living room", help="Room label attached to emitted events")
-    parser.add_argument("--camera-device", default="/dev/video0", help="USB camera used for trigger snapshots")
-    parser.add_argument("--capture-on-trigger", action="store_true", help="Capture IMAGE keyframes on button/fall")
+    parser.add_argument("--camera-device", default="/dev/video0", help="USB camera used for the fall photo")
+    parser.add_argument("--capture-on-trigger", action=argparse.BooleanOptionalAction, default=True, help="Take one photo when a fall is detected")
     args = parser.parse_args()
 
     stop_event = threading.Event()

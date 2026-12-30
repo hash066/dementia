@@ -114,7 +114,7 @@ flowchart LR
 #### 2. Raspberry Pi edge bridge
 
 - receives wearable signals
-- captures camera snapshots
+- takes one camera photo when a fall is detected
 - emits structured events to the hub
 - executes command callbacks such as spoken acknowledgements
 
@@ -240,7 +240,7 @@ For the complete Raspberry Pi + ESP32 + camera + Android loop, follow:
 
 ### 3. Visual memory loop
 
-1. The Pi captures a JPEG keyframe.
+1. When a fall is detected, the Pi captures one JPEG photo.
 2. The hub routes it through the image-analysis path.
 3. The event is stored with a scene/object summary.
 4. The caregiver app can view and query that memory later.

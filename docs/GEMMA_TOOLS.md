@@ -20,7 +20,6 @@ The phone core validates and executes each call in `phone/gemma/tools.py`.
 | `schedule_followup_question` | Save a follow-up as a reminder. |
 | `summarize_day` | Persist a daily caregiver brief. |
 | `send_pi_command` | Send `SPEAK`, `FSM_UPDATE` or `ALERT_NOTIFY` to the Pi. Any other type, or a state that would stand down an emergency, is refused. |
-| `request_snapshot` | Ask the Pi to capture a fresh image. |
 | `escalate_alert` | Mark emergency active and notify Pi/caregiver. |
 
 ## Execution Points
@@ -43,5 +42,6 @@ The context file is intentionally append-only for demo trust and auditability.
 - Tools run only after Pydantic validation.
 - Raw base64 media is excluded from tool prompts.
 - Gemma can raise an emergency but cannot end one. Only a caregiver can, by acknowledging it in the app (`POST /query/ack-emergency`).
+- Gemma cannot ask for a photo. The Pi takes one only when it detects a fall.
 - Emergency tools only set local state and notify the Pi; they do not call external emergency services.
 - Medical tools record caregiver context; they do not diagnose or prescribe.

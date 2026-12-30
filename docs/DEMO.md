@@ -70,7 +70,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 python -m grpc_tools.protoc -I. --python_out=. imu_button.proto
-python rpi_listener.py --emit http://<HUB_IP>:8000 --location "living room" --capture-on-trigger
+python rpi_listener.py --emit http://<HUB_IP>:8000 --location "living room"
 ```
 
 Expected:
@@ -100,19 +100,16 @@ python live_vad_asr.py --sdp rtp_pcm.sdp --emit http://<HUB_IP>:8000 --location 
 
 Speak near the mic. The Pi sends `AUDIO` chunks to the phone; phone Gemma returns the transcript, assistant response, timeline summary, medical entities, and priority.
 
-## 6. Run Camera Snapshot Memory
+## 6. Check The Camera
 
-For interval-based image memories:
+The camera takes one photo, only when `rpi_listener.py` detects a fall. The photo is sent to the hub as an `IMAGE` event; phone Gemma summarizes it and the app shows it in the timeline. Pass `--no-capture-on-trigger` to the listener to turn the photo off.
+
+To check the camera itself, save one photo on the Pi. This sends nothing to the hub:
 
 ```bash
 cd ~/Gemma/dementia/hardware/Production/Camera
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python camera_capture.py --emit http://<HUB_IP>:8000 --device /dev/video0 --location "living room" --interval-sec 300
+python3 camera_capture.py --device /dev/video0 --out camera-check.jpg
 ```
-
-Use `--interval-sec 0` for one manual snapshot. The event type is `IMAGE`; phone Gemma converts it into a timeline summary/classification and the app renders the JPEG keyframe.
 
 ## 7. Run Caregiver App
 

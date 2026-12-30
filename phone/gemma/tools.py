@@ -35,7 +35,6 @@ ToolName = Literal[
     "schedule_followup_question",
     "summarize_day",
     "send_pi_command",
-    "request_snapshot",
     "escalate_alert",
 ]
 
@@ -121,11 +120,6 @@ TOOL_SPECS: list[dict[str, Any]] = [
         "name": "send_pi_command",
         "description": "Send a command to the Raspberry Pi. Cannot end or acknowledge an emergency; only a caregiver can.",
         "parameters": {"type": "object", "required": ["type"], "properties": {"type": {"type": "string", "enum": list(MODEL_COMMAND_TYPES)}, "text": {"type": "string"}, "fsm_state": {"type": "string", "enum": list(MODEL_FSM_STATES)}}},
-    },
-    {
-        "name": "request_snapshot",
-        "description": "Ask the Pi to capture a fresh camera snapshot.",
-        "parameters": {"type": "object", "properties": {"reason": {"type": "string"}, "location": {"type": "string"}}},
     },
     {
         "name": "escalate_alert",
@@ -266,13 +260,6 @@ async def execute_tool(call: ToolCall, *, source: str = "gemma") -> ToolResult:
                 return ToolResult(name=call.name, ok=False, message=f"fsm_state not allowed: {fsm_state}")
             await command_emitter.send_command(ControlCommandOut(command_id=str(uuid.uuid4()), ts=now, type=command_type, text=str(args.get("text") or ""), fsm_state=fsm_state))
             return ToolResult(name=call.name, ok=True, message="Pi command sent")
-
-        if call.name == "request_snapshot":
-            # Location goes in text: fsm_state must never carry free text from the model.
-            snapshot_text = " @ ".join(str(args[k]) for k in ("reason", "location") if args.get(k))
-            await command_emitter.send_command(ControlCommandOut(command_id=str(uuid.uuid4()), ts=now, type="REQUEST_SNAPSHOT", text=snapshot_text))
-            append_context(ContextEntry(kind="system", summary=f"Snapshot requested: {args.get('reason') or 'no reason supplied'}", source=source, importance=2))
-            return ToolResult(name=call.name, ok=True, message="snapshot requested")
 
         if call.name == "escalate_alert":
             reason = str(args["reason"]).strip()

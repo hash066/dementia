@@ -31,6 +31,7 @@ The ESP32 sends raw MPU6050 readings. The Pi listener converts them into phone-s
 
 - Button rising edge -> `EMERGENCY`, priority `CRITICAL`, payload `{"trigger_source":"wearable_button","fsm_state":"EMERGENCY_REQUESTED"}`.
 - Possible fall spike -> `FALL`, priority `HIGH`, payload with `accel_magnitude`, `gyro_magnitude`, and `button_pressed`.
+- One `IMAGE` photo right after a `FALL` event, and at no other time. `--no-capture-on-trigger` turns it off.
 - Normal 50 Hz IMU frames are printed locally for debugging but are not POSTed to the phone.
 
 Default thresholds:
