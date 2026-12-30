@@ -121,6 +121,11 @@ class SensorEventInterpreter:
         self._photo_thread = threading.Thread(target=self._capture_fall_photo, daemon=True)
         self._photo_thread.start()
 
+    def finish_photo(self, timeout: float = 15.0) -> None:
+        """Let a photo already in progress be sent before shutdown."""
+        if self._photo_thread:
+            self._photo_thread.join(timeout)
+
     def _capture_fall_photo(self) -> None:
         try:
             ok = emit_snapshot(
@@ -259,6 +264,7 @@ def main():
         stop_event.set()
         if ffmpeg and ffmpeg.poll() is None:
             ffmpeg.terminate()
+        interpreter.finish_photo()
         if emitter:
             emitter.close()
 

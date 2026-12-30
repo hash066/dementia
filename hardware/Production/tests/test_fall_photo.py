@@ -54,7 +54,7 @@ def test_fall_takes_exactly_one_photo(listener: Any) -> None:
     interpreter = _interpreter(listener, emitter)
     for _ in range(5):
         interpreter.handle_frame(_frame(accel_g=4.0))
-    interpreter._photo_thread.join(timeout=5)
+    interpreter.finish_photo()
     assert [e[0] for e in emitter.events] == ["FALL", "IMAGE"]
     assert emitter.events[1][1]["trigger"] == "fall"
 
@@ -99,5 +99,6 @@ def test_button_still_works_while_camera_is_stuck(listener: Any, monkeypatch: py
     interpreter.handle_frame(_frame(button=True))
     seen_while_stuck = [e[0] for e in emitter.events]
     release.set()
-    interpreter._photo_thread.join(timeout=5)
+    interpreter.finish_photo()
     assert seen_while_stuck == ["FALL", "EMERGENCY"]
+    assert [e[0] for e in emitter.events] == ["FALL", "EMERGENCY", "IMAGE"]
