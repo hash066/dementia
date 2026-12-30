@@ -264,6 +264,7 @@ def main():
         stop_event.set()
         if ffmpeg and ffmpeg.poll() is None:
             ffmpeg.terminate()
+        t.join(timeout=5)
         interpreter.finish_photo()
         if emitter:
             emitter.close()
