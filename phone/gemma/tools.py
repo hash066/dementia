@@ -29,7 +29,6 @@ ContextKind = Literal[
 ToolName = Literal[
     "append_context",
     "create_reminder",
-    "ack_emergency",
     "update_patient_profile",
     "record_medical_signal",
     "tag_object_location",
@@ -39,6 +38,11 @@ ToolName = Literal[
     "request_snapshot",
     "escalate_alert",
 ]
+
+# Only a person may end an emergency, through POST /query/ack-emergency. The model has no
+# tool for it, and the commands it can send are limited to ones that cannot stand one down.
+MODEL_COMMAND_TYPES = ("SPEAK", "FSM_UPDATE", "ALERT_NOTIFY")
+MODEL_FSM_STATES = ("ALERT", "EMERGENCY_REQUESTED")
 
 
 class ToolCall(BaseModel):
@@ -89,11 +93,6 @@ TOOL_SPECS: list[dict[str, Any]] = [
         "parameters": {"type": "object", "required": ["label"], "properties": {"label": {"type": "string"}, "cron": {"type": "string"}, "next_fire": {"type": "integer"}}},
     },
     {
-        "name": "ack_emergency",
-        "description": "Clear the active emergency and notify the Pi.",
-        "parameters": {"type": "object", "properties": {"event_id": {"type": "string"}, "note": {"type": "string"}}},
-    },
-    {
         "name": "update_patient_profile",
         "description": "Store durable patient profile facts such as name, routine, caregiver, preference, or condition context.",
         "parameters": {"type": "object", "required": ["field", "value"], "properties": {"field": {"type": "string"}, "value": {"type": "string"}, "confidence": {"type": "number"}}},
@@ -120,8 +119,8 @@ TOOL_SPECS: list[dict[str, Any]] = [
     },
     {
         "name": "send_pi_command",
-        "description": "Send a command to the Raspberry Pi such as SPEAK or FSM_UPDATE.",
-        "parameters": {"type": "object", "required": ["type"], "properties": {"type": {"type": "string"}, "text": {"type": "string"}, "fsm_state": {"type": "string"}}},
+        "description": "Send a command to the Raspberry Pi. Cannot end or acknowledge an emergency; only a caregiver can.",
+        "parameters": {"type": "object", "required": ["type"], "properties": {"type": {"type": "string", "enum": list(MODEL_COMMAND_TYPES)}, "text": {"type": "string"}, "fsm_state": {"type": "string", "enum": list(MODEL_FSM_STATES)}}},
     },
     {
         "name": "request_snapshot",
@@ -225,14 +224,6 @@ async def execute_tool(call: ToolCall, *, source: str = "gemma") -> ToolResult:
             append_context(ContextEntry(kind="system", summary=f"Reminder created: {label}", source=source, importance=3))
             return ToolResult(name=call.name, ok=True, message="reminder created")
 
-        if call.name == "ack_emergency":
-            with get_db().write() as conn:
-                upsert.set_setting(conn, "active_emergency", "false")
-                upsert.set_setting(conn, "fsm_state", "RESOLVED")
-            await command_emitter.send_command(ControlCommandOut(command_id=str(uuid.uuid4()), ts=now, type="ACK_EMERGENCY", text=str(args.get("note") or ""), fsm_state="RESOLVED"))
-            append_context(ContextEntry(kind="emergency", summary="Emergency acknowledged by caregiver or Gemma tool call.", source=source, importance=5, event_id=args.get("event_id")))
-            return ToolResult(name=call.name, ok=True, message="emergency acknowledged")
-
         if call.name == "update_patient_profile":
             field = str(args["field"]).strip()
             value = str(args["value"]).strip()
@@ -267,11 +258,19 @@ async def execute_tool(call: ToolCall, *, source: str = "gemma") -> ToolResult:
             return ToolResult(name=call.name, ok=True, message="daily summary stored")
 
         if call.name == "send_pi_command":
-            await command_emitter.send_command(ControlCommandOut(command_id=str(uuid.uuid4()), ts=now, type=str(args["type"]), text=str(args.get("text") or ""), fsm_state=str(args.get("fsm_state") or "")))
+            command_type = str(args["type"])
+            fsm_state = str(args.get("fsm_state") or "")
+            if command_type not in MODEL_COMMAND_TYPES:
+                return ToolResult(name=call.name, ok=False, message=f"command type not allowed: {command_type}")
+            if fsm_state and fsm_state not in MODEL_FSM_STATES:
+                return ToolResult(name=call.name, ok=False, message=f"fsm_state not allowed: {fsm_state}")
+            await command_emitter.send_command(ControlCommandOut(command_id=str(uuid.uuid4()), ts=now, type=command_type, text=str(args.get("text") or ""), fsm_state=fsm_state))
             return ToolResult(name=call.name, ok=True, message="Pi command sent")
 
         if call.name == "request_snapshot":
-            await command_emitter.send_command(ControlCommandOut(command_id=str(uuid.uuid4()), ts=now, type="REQUEST_SNAPSHOT", text=str(args.get("reason") or ""), fsm_state=str(args.get("location") or "")))
+            # Location goes in text: fsm_state must never carry free text from the model.
+            snapshot_text = " @ ".join(str(args[k]) for k in ("reason", "location") if args.get(k))
+            await command_emitter.send_command(ControlCommandOut(command_id=str(uuid.uuid4()), ts=now, type="REQUEST_SNAPSHOT", text=snapshot_text))
             append_context(ContextEntry(kind="system", summary=f"Snapshot requested: {args.get('reason') or 'no reason supplied'}", source=source, importance=2))
             return ToolResult(name=call.name, ok=True, message="snapshot requested")
 
