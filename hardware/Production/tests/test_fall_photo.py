@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+import threading
 import types
 from pathlib import Path
 from typing import Any
@@ -53,6 +54,7 @@ def test_fall_takes_exactly_one_photo(listener: Any) -> None:
     interpreter = _interpreter(listener, emitter)
     for _ in range(5):
         interpreter.handle_frame(_frame(accel_g=4.0))
+    interpreter._photo_thread.join(timeout=5)
     assert [e[0] for e in emitter.events] == ["FALL", "IMAGE"]
     assert emitter.events[1][1]["trigger"] == "fall"
 
@@ -79,3 +81,23 @@ def test_camera_check_saves_locally_and_sends_nothing(listener: Any, monkeypatch
     monkeypatch.setattr(sys, "argv", ["camera_capture.py", "--out", str(out)])
     assert camera_capture.main() == 0
     assert out.read_bytes() == b"jpeg"
+
+
+def test_button_still_works_while_camera_is_stuck(listener: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    from Camera import camera_capture
+
+    release = threading.Event()
+
+    def stuck(*args: Any, **kwargs: Any) -> bytes:
+        release.wait(timeout=5)
+        return b"jpeg"
+
+    monkeypatch.setattr(camera_capture, "capture_jpeg", stuck)
+    emitter = FakeEmitter()
+    interpreter = _interpreter(listener, emitter)
+    interpreter.handle_frame(_frame(accel_g=4.0))
+    interpreter.handle_frame(_frame(button=True))
+    seen_while_stuck = [e[0] for e in emitter.events]
+    release.set()
+    interpreter._photo_thread.join(timeout=5)
+    assert seen_while_stuck == ["FALL", "EMERGENCY"]

@@ -59,6 +59,7 @@ class SensorEventInterpreter:
         self._location = location
         self._camera_device = camera_device
         self._capture_on_trigger = capture_on_trigger
+        self._photo_thread: threading.Thread | None = None
         self._last_fall_emit_monotonic = 0.0
         self._last_button_emit_monotonic = 0.0
 
@@ -97,7 +98,7 @@ class SensorEventInterpreter:
                 print("emitted FALL event", payload)
             else:
                 print("failed to emit FALL event", payload)
-            self._capture_fall_photo()
+            self._start_fall_photo()
 
     def _is_possible_fall(self, accel_g: float, gyro_dps: float) -> bool:
         if time.monotonic() - self._last_fall_emit_monotonic < self._fall_cooldown_seconds:
@@ -107,10 +108,20 @@ class SensorEventInterpreter:
     def _can_emit_button(self) -> bool:
         return time.monotonic() - self._last_button_emit_monotonic >= self._button_cooldown_seconds
 
-    def _capture_fall_photo(self) -> None:
-        """One photo per detected fall. Nothing else in the system takes a photo."""
+    def _start_fall_photo(self) -> None:
+        """One photo per detected fall. Nothing else in the system takes a photo.
+
+        Runs in the background: a slow camera must not stop the UART loop from seeing the button.
+        """
         if not self._capture_on_trigger or not self._emitter:
             return
+        if self._photo_thread and self._photo_thread.is_alive():
+            print("fall photo skipped: camera still busy with the previous one")
+            return
+        self._photo_thread = threading.Thread(target=self._capture_fall_photo, daemon=True)
+        self._photo_thread.start()
+
+    def _capture_fall_photo(self) -> None:
         try:
             ok = emit_snapshot(
                 self._emitter,

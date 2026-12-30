@@ -108,7 +108,10 @@ To check the camera itself, save one photo on the Pi. This sends nothing to the 
 
 ```bash
 cd ~/Gemma/dementia/hardware/Production/Camera
-python3 camera_capture.py --device /dev/video0 --out camera-check.jpg
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python camera_capture.py --device /dev/video0 --out camera-check.jpg
 ```
 
 ## 7. Run Caregiver App
