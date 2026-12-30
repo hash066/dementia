@@ -88,13 +88,19 @@ class SementiaClient(
             parameter("limit", limit)
         }.body<List<EventRowDto>>().map { it.toEventEnvelope() }
 
-    suspend fun acknowledgeEmergency(eventId: String, note: String): Result<Unit> = runCatching {
+    suspend fun acknowledgeEmergency(eventId: String, pin: String, note: String): Result<Unit> = runCatching {
         val response = client.post("$root/query/ack-emergency") {
             contentType(ContentType.Application.Json)
-            setBody(AckEmergencyBody(eventId = eventId, note = note))
+            setBody(AckEmergencyBody(eventId = eventId, pin = pin, note = note))
         }
         if (!response.status.isSuccess()) {
-            error("Ack failed: HTTP ${response.status.value}")
+            error(
+                when (response.status.value) {
+                    403 -> "Wrong PIN. The emergency is still active."
+                    429 -> "Too many wrong PINs. Wait a minute, then try again."
+                    else -> "The hub returned HTTP ${response.status.value}. The emergency is still active."
+                }
+            )
         }
     }
 

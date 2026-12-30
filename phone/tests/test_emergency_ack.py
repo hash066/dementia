@@ -96,7 +96,7 @@ def test_model_can_still_speak(client: TestClient, sent: list[ControlCommandOut]
 
 
 def test_caregiver_can_still_end_emergency(client: TestClient, sent: list[ControlCommandOut]) -> None:
-    assert client.post("/query/ack-emergency", json={"event_id": "x"}).status_code == 200
+    assert client.post("/query/ack-emergency", json={"event_id": "x", "pin": "482913"}).status_code == 200
     status = client.get("/query/status").json()
     assert (status["active_emergency"], status["fsm_state"]) == (False, "RESOLVED")
     assert [c.type for c in sent] == ["ACK_EMERGENCY"]

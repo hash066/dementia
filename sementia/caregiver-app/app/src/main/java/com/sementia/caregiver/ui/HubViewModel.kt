@@ -64,13 +64,9 @@ class HubViewModel(application: Application) : AndroidViewModel(application) {
         prefs.edit().remove(KEY_HUB_URL).apply()
     }
 
-    fun connect(rawHubInput: String, pin: String, onSuccess: () -> Unit) {
+    fun connect(rawHubInput: String, onSuccess: () -> Unit) {
         viewModelScope.launch {
             _connectError.value = null
-            if (pin.length < 4) {
-                _connectError.value = "Enter a 4-digit PIN"
-                return@launch
-            }
             _isConnecting.value = true
             try {
                 val url = normalizeHubBaseUrl(rawHubInput)
@@ -148,8 +144,9 @@ class HubViewModel(application: Application) : AndroidViewModel(application) {
             clientOrNull()?.streamChat(query) ?: flow { emit("Connect to a hub or enable Demo Mode in Settings.") }
         }
 
-    suspend fun acknowledgeEmergency(eventId: String, note: String) {
+    suspend fun acknowledgeEmergency(eventId: String, pin: String, note: String) {
         if (_demoMode.value) return
-        clientOrNull()?.acknowledgeEmergency(eventId, note)?.getOrThrow()
+        val api = clientOrNull() ?: error("Not connected to a hub. The emergency is still active.")
+        api.acknowledgeEmergency(eventId, pin, note).getOrThrow()
     }
 }

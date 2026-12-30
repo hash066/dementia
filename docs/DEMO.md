@@ -126,7 +126,6 @@ Run the app. On the connect screen:
 
 - Emulator hub address: `10.0.2.2`
 - Physical phone hub address: the laptop/hub LAN IP
-- PIN: any 4 digits for the MVP
 
 Open Activity Timeline. Emergency, fall, Gemma audio, and camera image events should appear. Expand an `IMAGE` card to see the keyframe.
 
@@ -155,6 +154,8 @@ Invoke-RestMethod "http://127.0.0.1:8000/query/context" | ConvertTo-Json -Depth 
 
 1. Press the ESP32 wearable button.
 2. Timeline shows a red emergency card.
-3. Expand it and tap acknowledge.
+3. Expand it, tap acknowledge and enter the caregiver PIN. The hub prints the PIN the first time it starts.
 4. `/query/status` reports `active_emergency: false`.
 5. Pi command server receives `ACK_EMERGENCY` and speaks "Caregiver acknowledged."
+
+Forgotten PIN: run `uv run python -m phone.scripts.caregiver_pin` in the repo on the hub machine. It prints a new PIN, and the hub does not need a restart. Add `--pin 123456` to choose your own.

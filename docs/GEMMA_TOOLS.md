@@ -41,7 +41,7 @@ The context file is intentionally append-only for demo trust and auditability.
 
 - Tools run only after Pydantic validation.
 - Raw base64 media is excluded from tool prompts.
-- Gemma can raise an emergency but cannot end one. That happens only through the hub endpoint the caregiver app calls, by acknowledging it in the app (`POST /query/ack-emergency`). That endpoint has no login yet, so any device that can reach the hub over the network can call it: keep the hub on a trusted network.
+- Gemma can raise an emergency but cannot end one. That takes the caregiver PIN, entered in the app (`POST /query/ack-emergency`). The app and hub talk over plain HTTP, so keep the hub on a trusted network.
 - Gemma cannot ask for a photo. The Pi takes one only when it detects a fall.
 - Emergency tools only set local state and notify the Pi; they do not call external emergency services.
 - Medical tools record caregiver context; they do not diagnose or prescribe.

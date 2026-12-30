@@ -3,12 +3,15 @@ from __future__ import annotations
 import json
 import logging
 import sqlite3
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
+from phone import caregiver_pin
 from phone.actions import command_emitter
 from phone.gemma.client import get_gemma_client
 from phone.gemma import tools as gemma_tools
@@ -21,7 +24,20 @@ from phone.query.api import router as query_router
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="Elder Care Phone Core", version="0.1.0")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    if not caregiver_pin.is_set():
+        print(
+            f"\nCaregiver PIN for ending an emergency: {caregiver_pin.generate_pin()}\n"
+            "Write it down, it is shown only once. "
+            "To change it: python -m phone.scripts.caregiver_pin\n",
+            flush=True,
+        )
+    yield
+
+
+app = FastAPI(title="Elder Care Phone Core", version="0.1.0", lifespan=lifespan)
 app.include_router(query_router)
 
 

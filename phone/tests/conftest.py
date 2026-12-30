@@ -11,10 +11,14 @@ from typing import Any
 import pytest
 from starlette.testclient import TestClient
 
+from phone import caregiver_pin
 from phone.gemma.client import reset_gemma_client
 from phone.intake.deduper import reset_deduper
 from phone.intake.server import app
 from phone.memory.db import reset_db_singleton
+
+
+CAREGIVER_PIN = "482913"
 
 
 @pytest.fixture
@@ -38,7 +42,9 @@ def tmp_db_path(tmp_path: Path) -> Generator[Path, None, None]:
 
 @pytest.fixture
 def client(tmp_db_path: Path) -> Generator[TestClient, None, None]:
+    caregiver_pin.reset_attempts()
     with TestClient(app) as c:
+        caregiver_pin.set_pin(CAREGIVER_PIN)
         yield c
 
 

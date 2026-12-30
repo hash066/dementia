@@ -87,7 +87,7 @@ def test_ack_emergency(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> N
 
     monkeypatch.setattr("phone.query.api.command_emitter.send_command", noop)
 
-    r = client.post("/query/ack-emergency", json={"event_id": "x", "note": "ok"})
+    r = client.post("/query/ack-emergency", json={"event_id": "x", "note": "ok", "pin": "482913"})
     assert r.status_code == 200
     st = client.get("/query/status").json()
     assert st["active_emergency"] is False

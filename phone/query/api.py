@@ -5,9 +5,10 @@ import time
 import uuid
 from typing import Any, AsyncIterator
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
+from phone import caregiver_pin
 from phone.actions import command_emitter
 from phone.gemma.client import get_gemma_client
 from phone.gemma import tools as gemma_tools
@@ -133,10 +134,15 @@ async def query_medical(category: str | None = None, since: int | None = None) -
 
 
 @router.post("/ack-emergency")
-async def ack_emergency(body: dict[str, Any]) -> dict[str, Any]:
+async def ack_emergency(body: dict[str, Any], request: Request) -> dict[str, Any]:
     event_id = body.get("event_id")
     if not event_id:
         raise HTTPException(422, "event_id required")
+    client = request.client.host if request.client else "unknown"
+    if wait := caregiver_pin.seconds_locked(client):
+        raise HTTPException(429, f"Too many wrong PINs. Try again in {int(wait) + 1} seconds.")
+    if not caregiver_pin.verify(str(body.get("pin") or ""), client):
+        raise HTTPException(403, "Wrong caregiver PIN. The emergency is still active.")
     note = str(body.get("note") or "")
     db = get_db()
     with db.write() as conn:

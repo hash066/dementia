@@ -22,6 +22,14 @@ class TimelineViewModel(
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
 
+    /** Kept apart from [error], which the 5-second refresh clears. */
+    private val _ackError = MutableStateFlow<String?>(null)
+    val ackError: StateFlow<String?> = _ackError.asStateFlow()
+
+    fun clearAckError() {
+        _ackError.value = null
+    }
+
     init {
         viewModelScope.launch {
             while (isActive) {
@@ -40,13 +48,15 @@ class TimelineViewModel(
         }
     }
 
-    fun acknowledge(event: EventEnvelope) {
+    fun acknowledge(event: EventEnvelope, pin: String, onSuccess: () -> Unit) {
         viewModelScope.launch {
             try {
-                hub.acknowledgeEmergency(event.id, note = "Acknowledged from caregiver app")
+                _ackError.value = null
+                hub.acknowledgeEmergency(event.id, pin, note = "Acknowledged from caregiver app")
+                onSuccess()
                 _events.value = hub.fetchEvents()
             } catch (e: Exception) {
-                _error.value = e.message ?: "Ack failed"
+                _ackError.value = e.message ?: "Could not reach the hub. The emergency is still active."
             }
         }
     }
