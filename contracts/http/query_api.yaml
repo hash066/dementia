@@ -91,6 +91,7 @@ paths:
       summary: Caregiver acknowledges active emergency
       operationId: ackEmergency
       requestBody:
+        required: true
         content:
           application/json:
             schema:

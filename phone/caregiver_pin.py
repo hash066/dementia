@@ -28,23 +28,39 @@ def _hash(pin: str, salt: bytes) -> str:
     return hashlib.pbkdf2_hmac("sha256", pin.encode(), salt, 100_000).hex()
 
 
+def _salted(pin: str) -> str:
+    salt = secrets.token_bytes(16)
+    return f"{salt.hex()}:{_hash(pin, salt)}"
+
+
+def _random_pin() -> str:
+    return f"{secrets.randbelow(1_000_000):06d}"
+
+
 def set_pin(pin: str) -> None:
     if not re.fullmatch(r"[0-9]{4,8}", pin):
         raise ValueError("The PIN must be 4 to 8 digits.")
-    salt = secrets.token_bytes(16)
     with get_db().write() as conn:
-        upsert.set_setting(conn, SETTING_KEY, f"{salt.hex()}:{_hash(pin, salt)}")
+        upsert.set_setting(conn, SETTING_KEY, _salted(pin))
 
 
 def generate_pin() -> str:
     """Set a random 6-digit PIN and return it. It cannot be read back later."""
-    pin = f"{secrets.randbelow(1_000_000):06d}"
+    pin = _random_pin()
     set_pin(pin)
     return pin
 
 
-def is_set() -> bool:
-    return bool(upsert.get_setting(get_db().raw, SETTING_KEY))
+def create_first_pin() -> str | None:
+    """Set a random PIN if there is none yet and return it, or None if one already exists.
+
+    Safe when several hub processes start together: only the one whose PIN was kept gets it back.
+    """
+    pin = _random_pin()
+    mine = _salted(pin)
+    with get_db().write() as conn:
+        upsert.add_setting(conn, SETTING_KEY, mine)
+    return pin if upsert.get_setting(get_db().raw, SETTING_KEY) == mine else None
 
 
 def _stored() -> str:

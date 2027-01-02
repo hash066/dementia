@@ -115,6 +115,11 @@ def set_setting(conn: Any, key: str, value: str) -> None:
     )
 
 
+def add_setting(conn: Any, key: str, value: str) -> None:
+    """Store a setting only if it has no value yet."""
+    _execute(conn, "INSERT INTO caregiver_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO NOTHING", (key, value))
+
+
 def get_setting(conn: Any, key: str, default: str = "") -> str:
     cur = conn.cursor()
     cur.execute("SELECT value FROM caregiver_settings WHERE key=?", (key,))

@@ -90,3 +90,16 @@ def test_pin_is_not_stored_in_plain_text(client: TestClient) -> None:
 def test_bad_pins_are_refused(client: TestClient, bad: str) -> None:
     with pytest.raises(ValueError):
         caregiver_pin.set_pin(bad)
+
+
+def test_hub_processes_starting_together_share_one_pin(tmp_db_path: object) -> None:
+    get_db()
+    code = "from phone import caregiver_pin; print(caregiver_pin.create_first_pin() or '')"
+    procs = [
+        subprocess.Popen([sys.executable, "-c", code], env=os.environ.copy(), stdout=subprocess.PIPE, text=True)
+        for _ in range(4)
+    ]
+    printed = [out for p in procs if (out := p.communicate(timeout=30)[0].strip())]
+    assert [p.returncode for p in procs] == [0] * 4
+    assert len(printed) == 1
+    assert caregiver_pin.verify(printed[0], "test")

@@ -27,9 +27,9 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    if not caregiver_pin.is_set():
+    if pin := caregiver_pin.create_first_pin():
         print(
-            f"\nCaregiver PIN for ending an emergency: {caregiver_pin.generate_pin()}\n"
+            f"\nCaregiver PIN for ending an emergency: {pin}\n"
             "Write it down, it is shown only once. "
             "To change it: python -m phone.scripts.caregiver_pin\n",
             flush=True,
