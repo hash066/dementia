@@ -45,11 +45,13 @@ fun TimelineScreen(
     val baseUrl by hubViewModel.baseUrl.collectAsState()
     val demoMode by hubViewModel.demoMode.collectAsState()
     val ackError by viewModel.ackError.collectAsState()
+    val ackSending by viewModel.ackSending.collectAsState()
     var acknowledging by remember { mutableStateOf<EventEnvelope?>(null) }
 
     acknowledging?.let { event ->
         CaregiverPinDialog(
             error = ackError,
+            sending = ackSending,
             onConfirm = { pin -> viewModel.acknowledge(event, pin) { acknowledging = null } },
             onDismiss = {
                 acknowledging = null
@@ -111,18 +113,19 @@ fun TimelineScreen(
 @Composable
 private fun CaregiverPinDialog(
     error: String?,
+    sending: Boolean,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var pin by remember { mutableStateOf("") }
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!sending) onDismiss() },
         title = { Text("End this emergency?") },
         text = {
             Column {
                 OutlinedTextField(
                     value = pin,
-                    onValueChange = { input -> pin = input.filter { it.isDigit() }.take(8) },
+                    onValueChange = { input -> pin = input.filter { it in '0'..'9' }.take(8) },
                     label = { Text("Caregiver PIN") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -145,10 +148,10 @@ private fun CaregiverPinDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(pin) }, enabled = pin.length >= 4) { Text("End emergency") }
+            TextButton(onClick = { onConfirm(pin) }, enabled = pin.length >= 4 && !sending) { Text("End emergency") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss, enabled = !sending) { Text("Cancel") }
         },
     )
 }

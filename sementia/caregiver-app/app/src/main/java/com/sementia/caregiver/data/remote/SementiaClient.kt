@@ -98,7 +98,7 @@ class SementiaClient(
                 when (response.status.value) {
                     403 -> "Wrong PIN. The emergency is still active."
                     429 -> "Too many wrong PINs. Wait a minute, then try again."
-                    else -> "The hub returned HTTP ${response.status.value}. The emergency is still active."
+                    else -> "The hub returned HTTP ${response.status.value}. Check the emergency status before trying again."
                 }
             )
         }

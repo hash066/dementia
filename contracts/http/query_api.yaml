@@ -98,7 +98,7 @@ paths:
               required: [event_id, pin]
               properties:
                 event_id: { type: string }
-                pin: { type: string, description: Caregiver PIN set on the hub }
+                pin: { type: string, pattern: '^[0-9]{4,8}$', description: Caregiver PIN set on the hub }
                 note: { type: string }
       responses:
         '200':

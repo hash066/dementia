@@ -19,8 +19,9 @@ SETTING_KEY = "caregiver_pin_hash"
 MAX_WRONG = 5
 LOCK_SECONDS = 60.0
 
-# client address -> (wrong tries in a row, time of the last one)
+# client address -> (wrong tries in a row, time of the last one); forgotten after LOCK_SECONDS
 _wrong: dict[str, tuple[int, float]] = {}
+_wrong_for = ""  # the PIN hash those tries were made against
 
 
 def _hash(pin: str, salt: bytes) -> str:
@@ -46,25 +47,32 @@ def is_set() -> bool:
     return bool(upsert.get_setting(get_db().raw, SETTING_KEY))
 
 
+def _stored() -> str:
+    """The stored PIN hash. Changing the PIN, even from another process, lifts every block."""
+    global _wrong_for
+    stored = upsert.get_setting(get_db().raw, SETTING_KEY)
+    if stored != _wrong_for:
+        _wrong.clear()
+        _wrong_for = stored
+    return stored
+
+
 def seconds_locked(client: str) -> float:
+    _stored()
     count, last = _wrong.get(client, (0, 0.0))
-    if count < MAX_WRONG:
-        return 0.0
-    remaining = last + LOCK_SECONDS - time.monotonic()
-    if remaining <= 0:
-        del _wrong[client]
-        return 0.0
-    return remaining
+    return max(0.0, last + LOCK_SECONDS - time.monotonic()) if count >= MAX_WRONG else 0.0
 
 
 def verify(pin: str, client: str) -> bool:
-    stored = upsert.get_setting(get_db().raw, SETTING_KEY)
-    salt, _, expected = stored.partition(":")
+    salt, _, expected = _stored().partition(":")
     if expected and hmac.compare_digest(_hash(pin, bytes.fromhex(salt)), expected):
         _wrong.pop(client, None)
         return True
+    now = time.monotonic()
+    for address in [a for a, (_count, last) in _wrong.items() if now - last >= LOCK_SECONDS]:
+        del _wrong[address]
     count, _last = _wrong.get(client, (0, 0.0))
-    _wrong[client] = (count + 1, time.monotonic())
+    _wrong[client] = (count + 1, now)
     return False
 
 

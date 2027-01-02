@@ -43,8 +43,8 @@ def tmp_db_path(tmp_path: Path) -> Generator[Path, None, None]:
 @pytest.fixture
 def client(tmp_db_path: Path) -> Generator[TestClient, None, None]:
     caregiver_pin.reset_attempts()
+    caregiver_pin.set_pin(CAREGIVER_PIN)
     with TestClient(app) as c:
-        caregiver_pin.set_pin(CAREGIVER_PIN)
         yield c
 
 

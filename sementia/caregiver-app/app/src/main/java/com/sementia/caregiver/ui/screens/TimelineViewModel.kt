@@ -26,6 +26,10 @@ class TimelineViewModel(
     private val _ackError = MutableStateFlow<String?>(null)
     val ackError: StateFlow<String?> = _ackError.asStateFlow()
 
+    /** True while the hub is checking a PIN, so repeated taps do not use up PIN tries. */
+    private val _ackSending = MutableStateFlow(false)
+    val ackSending: StateFlow<Boolean> = _ackSending.asStateFlow()
+
     fun clearAckError() {
         _ackError.value = null
     }
@@ -49,6 +53,8 @@ class TimelineViewModel(
     }
 
     fun acknowledge(event: EventEnvelope, pin: String, onSuccess: () -> Unit) {
+        if (_ackSending.value) return
+        _ackSending.value = true
         viewModelScope.launch {
             try {
                 _ackError.value = null
@@ -56,7 +62,10 @@ class TimelineViewModel(
                 onSuccess()
                 _events.value = hub.fetchEvents()
             } catch (e: Exception) {
-                _ackError.value = e.message ?: "Could not reach the hub. The emergency is still active."
+                _ackError.value = (e as? IllegalStateException)?.message
+                    ?: "No answer from the hub. Check the emergency status before trying again."
+            } finally {
+                _ackSending.value = false
             }
         }
     }

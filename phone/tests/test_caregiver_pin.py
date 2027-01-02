@@ -54,12 +54,23 @@ def test_repeated_wrong_pins_lock_only_for_a_minute(client: TestClient, monkeypa
 
 
 def test_forgotten_pin_can_be_reset_while_hub_runs(client: TestClient) -> None:
+    assert [_ack(client, pin="0000") for _ in range(6)][-1] == 429
     subprocess.run(
         [sys.executable, "-m", "phone.scripts.caregiver_pin", "--pin", "7351"],
         check=True, env=os.environ.copy(),
     )
+    assert _ack(client, pin="7351") == 200  # the reset also lifts the block
     assert _ack(client, pin=CAREGIVER_PIN) == 403
-    assert _ack(client, pin="7351") == 200
+
+
+def test_old_wrong_tries_are_forgotten(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    now = [1000.0]
+    monkeypatch.setattr("phone.caregiver_pin.time.monotonic", lambda: now[0])
+    for n in range(50):
+        caregiver_pin.verify("0000", f"10.0.0.{n}")
+    now[0] += caregiver_pin.LOCK_SECONDS
+    caregiver_pin.verify("0000", "10.0.1.1")
+    assert list(caregiver_pin._wrong) == ["10.0.1.1"]
 
 
 def test_first_start_prints_a_pin_once(tmp_db_path: object, capsys: pytest.CaptureFixture[str]) -> None:
