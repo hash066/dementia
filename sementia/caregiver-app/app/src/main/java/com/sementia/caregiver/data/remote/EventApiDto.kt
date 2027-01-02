@@ -23,6 +23,7 @@ data class EventRowDto(
 @Serializable
 data class AckEmergencyBody(
     @SerialName("event_id") val eventId: String,
+    @SerialName("pin") val pin: String,
     @SerialName("note") val note: String = "",
 )
 

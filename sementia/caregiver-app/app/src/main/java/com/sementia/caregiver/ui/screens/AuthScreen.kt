@@ -4,15 +4,12 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.collectAsState
@@ -24,7 +21,6 @@ fun AuthScreen(
     hubViewModel: HubViewModel,
     onAuthenticated: () -> Unit,
 ) {
-    var pin by remember { mutableStateOf("") }
     /** Android emulator → host machine (uvicorn). Physical device: your PC’s LAN IP. */
     var ipAddress by remember { mutableStateOf("10.0.2.2") }
     val connectError by hubViewModel.connectError.collectAsState()
@@ -60,18 +56,6 @@ fun AuthScreen(
             shape = RoundedCornerShape(12.dp),
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        OutlinedTextField(
-            value = pin,
-            onValueChange = { if (it.length <= 4) pin = it },
-            label = { Text("Security PIN") },
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            visualTransformation = PasswordVisualTransformation(),
-        )
-
         connectError?.let { err ->
             Spacer(modifier = Modifier.height(12.dp))
             Text(text = err, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -81,7 +65,7 @@ fun AuthScreen(
 
         Button(
             onClick = {
-                hubViewModel.connect(ipAddress, pin, onAuthenticated)
+                hubViewModel.connect(ipAddress, onAuthenticated)
             },
             enabled = !isConnecting,
             modifier = Modifier

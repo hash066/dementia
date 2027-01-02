@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.material.icons.Icons
@@ -24,6 +25,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sementia.caregiver.domain.model.EventEnvelope
@@ -40,6 +43,22 @@ fun TimelineScreen(
     val events by viewModel.events.collectAsState()
     val error by viewModel.error.collectAsState()
     val baseUrl by hubViewModel.baseUrl.collectAsState()
+    val demoMode by hubViewModel.demoMode.collectAsState()
+    val ackError by viewModel.ackError.collectAsState()
+    val ackSending by viewModel.ackSending.collectAsState()
+    var acknowledging by remember { mutableStateOf<EventEnvelope?>(null) }
+
+    acknowledging?.let { event ->
+        CaregiverPinDialog(
+            error = ackError,
+            sending = ackSending,
+            onConfirm = { pin -> viewModel.acknowledge(event, pin) { acknowledging = null } },
+            onDismiss = {
+                acknowledging = null
+                viewModel.clearAckError()
+            },
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -81,11 +100,60 @@ fun TimelineScreen(
             ) { event ->
                 EventCard(
                     event = event,
-                    onAcknowledge = { viewModel.acknowledge(it) },
+                    onAcknowledge = {
+                        // Demo Mode has no hub, so there is no PIN to check.
+                        if (demoMode) viewModel.acknowledge(it, pin = "") {} else acknowledging = it
+                    },
                 )
             }
         }
     }
+}
+
+@Composable
+private fun CaregiverPinDialog(
+    error: String?,
+    sending: Boolean,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var pin by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = { if (!sending) onDismiss() },
+        title = { Text("End this emergency?") },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = pin,
+                    onValueChange = { input -> pin = input.filter { it in '0'..'9' }.take(8) },
+                    label = { Text("Caregiver PIN") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    visualTransformation = PasswordVisualTransformation(),
+                )
+                error?.let {
+                    Text(
+                        text = it,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+                Text(
+                    text = "Forgot it? Set a new PIN on the hub computer.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(pin) }, enabled = pin.length >= 4 && !sending) { Text("End emergency") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !sending) { Text("Cancel") }
+        },
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -91,17 +91,23 @@ paths:
       summary: Caregiver acknowledges active emergency
       operationId: ackEmergency
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               type: object
-              required: [event_id]
+              required: [event_id, pin]
               properties:
                 event_id: { type: string }
+                pin: { type: string, pattern: '^[0-9]{4,8}$', description: Caregiver PIN set on the hub }
                 note: { type: string }
       responses:
         '200':
           description: Ack recorded; ControlCommand sent to RPi
+        '403':
+          description: Missing or wrong PIN; the emergency stays active
+        '429':
+          description: Too many wrong PINs from this address; retry after a minute
 
   /query/chat:
     get:
