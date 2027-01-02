@@ -39,3 +39,8 @@ python_version = "3.11"
 strict = true
 packages = ["phone"]
 exclude = ["phone/tests/"]
+
+[[tool.mypy.overrides]]
+# Typed from 5.0 on; 4.x has no types.
+module = "pybloom_live"
+ignore_missing_imports = true
