@@ -5,7 +5,6 @@ import base64
 import subprocess
 import sys
 import tempfile
-import time
 from pathlib import Path
 
 CURRENT_DIR = Path(__file__).resolve().parent
@@ -68,38 +67,25 @@ def emit_snapshot(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Capture Pi USB camera snapshots and emit IMAGE events for phone Gemma.")
-    parser.add_argument("--emit", required=True, help="Phone hub base URL, e.g. http://192.168.1.42:8000")
+    parser = argparse.ArgumentParser(
+        description="Check the Pi USB camera by saving one photo locally. Nothing is sent to the hub: "
+        "only rpi_listener.py sends a photo, and only when it detects a fall."
+    )
+    parser.add_argument("--out", type=Path, default=Path("camera-check.jpg"), help="Where to save the photo")
     parser.add_argument("--device", default="/dev/video0", help="V4L2 camera device")
-    parser.add_argument("--location", default="living room", help="MVP room label stored with the event")
-    parser.add_argument("--interval-sec", type=float, default=300.0, help="Seconds between snapshots; 0 captures once")
     parser.add_argument("--width", type=int, default=640)
     parser.add_argument("--height", type=int, default=480)
     parser.add_argument("--quality", type=int, default=4, help="ffmpeg JPEG q:v value; lower is better")
     args = parser.parse_args()
 
-    emitter = EventEnvelopeEmitter(args.emit)
     try:
-        while True:
-            try:
-                ok = emit_snapshot(
-                    emitter,
-                    device=args.device,
-                    width=args.width,
-                    height=args.height,
-                    quality=args.quality,
-                    location=args.location,
-                    trigger="interval" if args.interval_sec else "manual",
-                )
-                print("emitted IMAGE camera snapshot" if ok else "failed to emit IMAGE camera snapshot")
-            except Exception as exc:
-                print(f"camera snapshot failed: {exc}", file=sys.stderr)
-
-            if args.interval_sec <= 0:
-                return 0
-            time.sleep(args.interval_sec)
-    finally:
-        emitter.close()
+        jpeg = capture_jpeg(args.device, args.width, args.height, args.quality, timeout_seconds=8.0)
+    except Exception as exc:
+        print(f"camera check failed: {exc}", file=sys.stderr)
+        return 1
+    args.out.write_bytes(jpeg)
+    print(f"saved {args.out}")
+    return 0
 
 
 if __name__ == "__main__":
